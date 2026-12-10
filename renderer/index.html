@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; media-src 'self'; script-src 'self'">
+  <title>Bolt</title>
+  <link rel="stylesheet" href="bubble.css">
+</head>
+<body>
+  <div id="bubble" hidden>
+    <!-- The sizer holds the full text invisibly so the bubble has its final size from the start;
+         the typed layer is drawn on top of it one character at a time. -->
+    <div class="bubble-sizer" aria-hidden="true"></div>
+    <div class="bubble-typed"></div>
+    <div class="bubble-buttons" hidden></div>
+  </div>
+  <canvas id="pet"></canvas>
+  <script src="pet.js"></script>
+</body>
+</html>

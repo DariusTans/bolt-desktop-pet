@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'">
+  <title>กำหนดการ · Bolt</title>
+  <link rel="stylesheet" href="schedule.css">
+</head>
+<body>
+  <header>
+    <img src="../assets/clean/icon-64.png" alt="" width="40" height="40">
+    <div>
+      <h1>เพิ่มกำหนดการ</h1>
+      <p class="sub">Bolt จะเตือนให้ก่อนถึงเวลา</p>
+    </div>
+  </header>
+
+  <form id="form" class="card" autocomplete="off" novalidate>
+    <label class="field">
+      <span>ชื่อนัด</span>
+      <input id="title" type="text" maxlength="80" placeholder="เช่น คอลกับลูกค้า" required>
+    </label>
+    <!-- Selects rather than <input type="date|time">: on Windows those follow the system format
+         (e.g. 12/10/2026, 10:30 AM), which is easy to misread. -->
+    <div class="row">
+      <label class="field">
+        <span>วันที่</span>
+        <select id="date" required></select>
+      </label>
+      <div class="field">
+        <span id="time-label">เวลา (น.)</span>
+        <div class="time" role="group" aria-labelledby="time-label">
+          <select id="hour" aria-label="ชั่วโมง"></select>
+          <b>:</b>
+          <select id="minute" aria-label="นาที"></select>
+        </div>
+      </div>
+    </div>
+    <fieldset class="field">
+      <legend>เตือนก่อน (นาที)</legend>
+      <div class="chips" id="remind">
+        <label><input type="checkbox" value="30"><span>30</span></label>
+        <label><input type="checkbox" value="15"><span>15</span></label>
+        <label><input type="checkbox" value="10" checked><span>10</span></label>
+        <label><input type="checkbox" value="5"><span>5</span></label>
+        <label><input type="checkbox" value="2" checked><span>2</span></label>
+      </div>
+    </fieldset>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    <button id="add" type="submit">เพิ่มกำหนดการ</button>
+  </form>
+
+  <section>
+    <h2>ที่จะถึง</h2>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty" hidden>ยังไม่มีนัดที่จะถึง</p>
+    <button id="open-file" class="link" type="button">เปิดไฟล์ schedule.json</button>
+  </section>
+
+  <script src="schedule-window.js"></script>
+</body>
+</html>

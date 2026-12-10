@@ -1,0 +1,132 @@
+@font-face {
+  font-family: "Kanit";
+  src: url("fonts/Kanit-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Kanit";
+  src: url("fonts/Kanit-Medium.ttf") format("truetype");
+  font-weight: 500;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+
+#pet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+}
+
+/* ---------- Speech bubble ---------- */
+
+#bubble {
+  --ink: #1d1b1a;
+  --tail-x: 50%;           /* set from JS so the tail points at Bolt */
+  position: absolute;
+  left: 0;                 /* set from JS */
+  bottom: 0;               /* set from JS: just above Bolt's head */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px 7px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+  font-family: "Kanit", "Noto Sans Thai", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;        /* room for Thai vowels and tone marks above and below */
+  cursor: pointer;
+  z-index: 1;              /* above the canvas, so Bolt never covers the tail */
+  animation: bubble-pop 140ms steps(3, end);
+  transform-origin: var(--tail-x) 100%;
+}
+
+#bubble[hidden] {
+  display: none;
+}
+
+.bubble-sizer,
+.bubble-typed {
+  white-space: pre-wrap;   /* keep 
+ line breaks in messages */
+  overflow-wrap: anywhere;
+}
+
+.bubble-sizer {
+  visibility: hidden;
+}
+
+.bubble-typed {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  right: 10px;
+}
+
+/* Answers for a question bubble (focus mode). */
+.bubble-buttons {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.bubble-buttons[hidden] {
+  display: none;
+}
+.bubble-buttons button {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 1px 10px 2px;
+  color: var(--ink);
+  background: #ffd84d;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.bubble-buttons button.secondary {
+  background: #eee;
+}
+.bubble-buttons button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Tail: a dark triangle with a white one inside it, pointing down at Bolt. */
+#bubble::before,
+#bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--tail-x);
+  border-style: solid;
+  border-color: transparent;
+  transform: translateX(-50%);
+}
+#bubble::before {
+  bottom: -12px;
+  border-width: 10px 8px 0;
+  border-top-color: var(--ink);
+}
+#bubble::after {
+  bottom: -8px;
+  border-width: 7px 5px 0;
+  border-top-color: #fff;
+}
+
+@keyframes bubble-pop {
+  from { transform: scale(0.7); }
+  to   { transform: scale(1); }
+}

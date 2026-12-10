@@ -1,0 +1,25 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('bolt', {
+  getConfig: () => ipcRenderer.invoke('get-config'),
+  onConfig: (cb) => ipcRenderer.on('config', (_e, cfg) => cb(cfg)),
+  walkStart: (dir, speed) => ipcRenderer.send('walk-start', dir, speed),
+  flyTo: (height, ms, id) => ipcRenderer.send('fly-to', height, ms, id),
+  onFlyArrived: (cb) => ipcRenderer.on('fly-arrived', (_e, id) => cb(id)),
+  onFly: (cb) => ipcRenderer.on('fly', () => cb()),
+  onFocusAlert: (cb) => ipcRenderer.on('focus-alert', (_e, site) => cb(site)),
+  patrolStart: () => ipcRenderer.send('patrol-start'),
+  patrolStop: () => ipcRenderer.send('patrol-stop'),
+  walkStop: () => ipcRenderer.send('walk-stop'),
+  onFacing: (cb) => ipcRenderer.on('facing', (_e, dir) => cb(dir)),
+  setIgnoreMouse: (ignore) => ipcRenderer.send('set-ignore-mouse', ignore),
+  onCursor: (cb) => ipcRenderer.on('cursor', (_e, p) => cb(p)),
+  dragMove: (dx, dy) => ipcRenderer.send('drag-move', dx, dy),
+  dragEnd: () => ipcRenderer.send('drag-end'),
+  onLanded: (cb) => ipcRenderer.on('landed', () => cb()),
+  onCall: (cb) => ipcRenderer.on('call', (_e, text) => cb(text)),
+  onSay: (cb) => ipcRenderer.on('say', (_e, text) => cb(text)),
+  nextEventText: () => ipcRenderer.invoke('next-event-text'),
+  showMenu: () => ipcRenderer.send('show-menu'),
+  ready: () => ipcRenderer.send('renderer-ready'),
+});

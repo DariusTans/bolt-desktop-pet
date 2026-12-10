@@ -1,0 +1,11 @@
+node_modules/
+dist/
+
+# Your own events: the app creates it from schedule.sample.json on first run.
+schedule.json
+
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

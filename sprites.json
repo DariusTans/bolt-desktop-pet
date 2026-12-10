@@ -1,0 +1,13 @@
+{
+  "dir": "assets/clean",
+  "animations": {
+    "walk":    { "file": "robot-walk.png",    "fps": 10 },
+    "idle":    { "file": "robot-idle.png",    "fps": 4 },
+    "call":    { "file": "robot-call.png",    "fps": 8 },
+    "pickup":  { "file": "robot-pickup.png",  "fps": 10, "airborne": true },
+    "landing": { "file": "robot-landing.png", "fps": 6, "loop": false },
+    "takeoff": { "file": "robot-takeoff.png", "fps": 8, "loop": false, "frames": 6, "bg": "checker", "flight": true, "ground": "first", "unit": 338 },
+    "fly":     { "file": "robot-fly-loop.png", "fps": 10, "frames": 4, "bg": "checker", "flight": true, "unit": 385 },
+    "land":    { "file": "robot-land.png",    "fps": 8, "loop": false, "frames": 6, "bg": "haze", "flight": true, "ground": "last", "unit": 325 }
+  }
+}

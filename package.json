@@ -1,0 +1,89 @@
+{
+  "name": "bolt-pet",
+  "version": "0.1.0",
+  "description": "Bolt AI For Make me Focus: a desktop pet robot that reminds you of your meetings and chases you off YouTube",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prepare-sprites": "node scripts/prepare-sprites.js",
+    "test": "node test/reminders.test.js && node test/edit.test.js",
+    "dist:win": "electron-builder --win",
+    "readme-art": "node scripts/make-readme-art.js"
+  },
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "sharp": "^0.35.6"
+  },
+  "productName": "Bolt",
+  "author": "Bolt Desktop Pet",
+  "build": {
+    "appId": "com.boltpet.desktop",
+    "productName": "Bolt",
+    "copyright": "Bolt Desktop Pet",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "preload-schedule.js",
+      "schedule.js",
+      "sprites.json",
+      "sounds.json",
+      "focus.js",
+      "focus.json",
+      "schedule.sample.json",
+      "renderer/**/*",
+      "assets/clean/**/*",
+      "assets/sounds/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Bolt",
+      "runAfterFinish": true,
+      "artifactName": "Bolt-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Bolt-Portable-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "koffi": "^3.5.0"
+  },
+  "keywords": [
+    "desktop-pet",
+    "electron",
+    "focus",
+    "productivity",
+    
+    "reminder",
+    "windows"
+  ]
+}

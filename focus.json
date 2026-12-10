@@ -1,0 +1,10 @@
+{
+  "sites": [
+    { "name": "YouTube",  "match": "YouTube" },
+    { "name": "Facebook", "match": "Facebook" }
+  ],
+  "browsers": ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe",
+               "duckduckgo.exe", "arc.exe", "zen.exe", "librewolf.exe", "waterfox.exe", "floorp.exe"],
+  "pollMs": 1500,
+  "askAgainSeconds": 30
+}

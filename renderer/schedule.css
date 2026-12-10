@@ -1,0 +1,140 @@
+@font-face { font-family: "Kanit"; src: url("fonts/Kanit-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Kanit"; src: url("fonts/Kanit-Medium.ttf") format("truetype"); font-weight: 500; }
+
+:root {
+  --ink: #1d1b1a;
+  --paper: #fbf6ec;
+  --card: #fff;
+  --muted: #6d6660;
+  --red: #c8382a;
+  --red-dark: #9c2a1f;
+  --ok: #2f7d4a;
+  --line: #e4dccd;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 14px/1.6 "Kanit", "Noto Sans Thai", system-ui, sans-serif;
+}
+
+/* The form stays put; only the list of events scrolls. */
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; padding: 16px 18px 12px; }
+section { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.list { flex: 0 1 auto; overflow-y: auto; min-height: 0; }
+
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+header img { image-rendering: pixelated; }
+h1 { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.3; }
+h2 { margin: 18px 0 6px; font-size: 14px; font-weight: 500; }
+.sub { margin: 0; color: var(--muted); font-size: 12.5px; }
+
+.card {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18);
+  padding: 12px 12px 14px;
+}
+
+.field { display: block; margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
+.field > span, legend { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--muted); padding: 0; }
+.row { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; }
+.time { display: flex; align-items: center; gap: 4px; }
+.time select { text-align: center; padding: 4px 2px; }
+select { cursor: pointer; }
+
+input[type="text"], select {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  padding: 4px 8px;
+  outline: none;
+}
+input:focus-visible { box-shadow: 0 0 0 3px rgba(200, 56, 42, 0.25); }
+input[aria-invalid="true"] { border-color: var(--red); }
+
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chips span {
+  display: inline-block;
+  min-width: 40px;
+  text-align: center;
+  padding: 1px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.chips input:checked + span { background: var(--ink); color: #fff; }
+.chips input:focus-visible + span { box-shadow: 0 0 0 3px rgba(200, 56, 42, 0.25); }
+
+.msg { min-height: 1.6em; margin: 0 0 8px; font-size: 13px; }
+.msg.error { color: var(--red); }
+.msg.ok { color: var(--ok); }
+
+button[type="submit"] {
+  width: 100%;
+  font: 500 15px/1 "Kanit", system-ui, sans-serif;
+  color: #fff;
+  background: var(--red);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 0 3px 0 var(--ink);
+  padding: 9px 0 8px;
+  cursor: pointer;
+}
+button[type="submit"]:hover { background: var(--red-dark); }
+button[type="submit"]:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.when { font-variant-numeric: tabular-nums; line-height: 1.3; }
+.when b { display: block; font-weight: 500; font-size: 15px; }
+.when small { color: var(--muted); font-size: 11.5px; }
+.what { min-width: 0; line-height: 1.35; }
+.what .t { overflow-wrap: anywhere; }
+.what small { display: block; color: var(--muted); font-size: 11.5px; }
+.del {
+  font: inherit;
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.del:hover, .del:focus-visible { border-color: var(--ink); color: var(--red); outline: none; }
+.empty { color: var(--muted); margin: 4px 0; }
+
+.link {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
