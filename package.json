@@ -1,6 +1,6 @@
 {
   "name": "bolt-pet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Bolt AI For Make me Focus: a desktop pet robot that reminds you of your meetings and chases you off YouTube",
   "main": "main.js",
   "scripts": {
@@ -82,7 +82,6 @@
     "electron",
     "focus",
     "productivity",
-    
     "reminder",
     "windows"
   ]

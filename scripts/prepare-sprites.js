@@ -39,6 +39,8 @@ const AIRBORNE = new Set(Object.values(SPRITES.animations).filter((a) => a.airbo
 //   "bg": "haze"    the art has a faint semi-transparent white haze around the poses.
 //   "unit": px      Bolt's standing height in this source sheet, measured by hand. For sheets where
 //                  smoke, flames or an open lid make the automatic measures unreliable.
+//   "clip": true    the sheet does not count when sizing Bolt (a glow or a beacon on his head
+//                  would otherwise shrink every animation); what sticks out of the cell is cut off.
 //   "flight": true  jetpack poses (needs "unit"). Frames keep the art's own up/down motion measured
 //                  from the feet of the grounded frame ("ground": "first" or "last"), but never rise
 //                  above the top of the cell: the app moves the window for the rest of the climb. A
@@ -297,7 +299,7 @@ async function main() {
 
   // Size unit per sheet: Bolt's standing height. For airborne sheets, the standing height he
   // would have, from the lid width and the average height/lid ratio of the grounded sheets.
-  const grounded = Object.values(sheets).filter((s) => !s.airborne);
+  const grounded = Object.entries(sheets).filter(([n, s]) => !s.airborne && !OPTIONS[n].clip).map(([, s]) => s);
   const heightPerLid = grounded.reduce((sum, s) => sum + s.standH / s.lidW, 0) / grounded.length;
   for (const [name, s] of Object.entries(sheets)) {
     if (OPTIONS[name].unit) {
@@ -315,8 +317,8 @@ async function main() {
   // Largest standing height (shared by all sheets) at which every pose fits in the cell. Flight
   // sheets do not count: they are cut to the cell on purpose.
   let target = Infinity;
-  for (const s of Object.values(sheets)) {
-    if (s.flight) continue;
+  for (const [name, s] of Object.entries(sheets)) {
+    if (s.flight || OPTIONS[name].clip) continue;
     target = Math.min(target, (CELL - BOTTOM_MARGIN) / (s.maxUp + s.maxDown), (CELL / 2 - 1) / s.maxHalfW);
   }
   target = Math.floor(target);
@@ -338,6 +340,11 @@ async function main() {
       let left = Math.round(i * CELL + CELL / 2 - (p.anchorX - p.left) * scale);
       if (!s.flight) {
         const top = Math.round(baselineY - (s.baseline - p.top) * scale);
+        if (OPTIONS[name].clip && top < 0) {
+          input = await sharp(input).extract({ left: 0, top: -top, width: outW, height: outH + top }).png().toBuffer();
+          composites.push({ input, left: Math.max(i * CELL, left), top: 0 });
+          continue;
+        }
         composites.push({ input, left: Math.max(i * CELL, left), top: Math.max(0, top) });
         continue;
       }

@@ -146,6 +146,8 @@ class SpritePlayer {
 //   takeoff and land play once; fly and descend loop "fly". Dragging cancels a flight.
 //   focus mode: distracting site in front → takeoff → guard (circles in front of it, tells the
 //   user to close the tab, nags every askAgainSeconds) → site gone → descend → land → back
+//   focus mode on → focusOn (puts on headphones, beacon and welding mask, once) → focus (sits and
+//   solders, loops, does not walk) … focus mode off → focusEnd (gets up, once) → walk
 
 const REST_CHECK_MS = 5000; // while walking, every 5 s ...
 const REST_CHANCE = 0.3;    // ... 30% chance to stop
@@ -184,6 +186,7 @@ const pet = {
   flyId: 0,          // which fly-to the next "arrived" answers
   onArrived: null,
   alert: null,       // focus mode: name of the distracting site in front, or null
+  focusMode: false,  // focus mode is on: Bolt sits and works instead of walking around
   askTimer: null,
   testFlight: false, // the current flight is the menu's "ทดสอบบิน"
 
@@ -218,6 +221,26 @@ const pet = {
         this.restTimer = setTimeout(() => this.resume(), ms);
         break;
       }
+      case 'focusOn':
+        window.bolt.walkStop();
+        player.play('focusOn', () => {
+          if (this.state !== 'focusOn') return;
+          if (this.focusMode || this.alert) this.resume();
+          else this.enter('focusEnd'); // switched off while gearing up
+        });
+        break;
+      case 'focus':
+        window.bolt.walkStop();
+        player.play('focus');
+        break;
+      case 'focusEnd':
+        window.bolt.walkStop();
+        player.play('focusEnd', () => {
+          if (this.state !== 'focusEnd') return;
+          if (this.focusMode && !this.alert) this.enter('focusOn'); // switched back on meanwhile
+          else this.resume();
+        });
+        break;
       case 'hold':
       case 'talk':
         window.bolt.walkStop();
@@ -273,16 +296,20 @@ const pet = {
     }
   },
 
-  // Back to the normal life: the open bubble wins, then pause, then walking.
+  // Back to the normal life: the open bubble wins, then focus mode, then pause, then walking. In
+  // focus mode small talk does not interrupt the work: only a reminder makes him stand up.
   resume() {
     if (this.alert) return this.enter('takeoff');
-    if (bubble.current) this.enter(bubble.current.kind === 'call' ? 'call' : 'talk');
+    const b = bubble.current;
+    if (b && (b.kind === 'call' || !this.focusMode)) this.enter(b.kind === 'call' ? 'call' : 'talk');
+    else if (this.focusMode) this.enter('focus');
     else this.enter(this.paused ? 'hold' : 'walk');
   },
 
   // Is Bolt busy with something that must not be interrupted by the bubble's state change?
   get carried() {
-    return ['drag', 'fall', 'landing', 'takeoff', 'fly', 'descend', 'land', 'guard'].includes(this.state);
+    return ['drag', 'fall', 'landing', 'takeoff', 'fly', 'descend', 'land', 'guard', 'focusOn', 'focusEnd']
+      .includes(this.state);
   },
 
   // Menu "ทดสอบบิน": a short flight. Ignored while carried or already flying.
@@ -323,6 +350,15 @@ const pet = {
     this.askTimer = setTimeout(() => this.ask(true), focusCfg.askAgainSeconds * 1000);
   },
 
+  // Focus mode switched on or off from the menu. Busy (flying, carried, changing gear) → the end of
+  // that picks the new mode up through resume().
+  setFocusMode(on) {
+    if (on === this.focusMode) return;
+    this.focusMode = on;
+    if (on && !this.carried && this.state !== 'call') this.enter('focusOn');
+    else if (!on && this.state === 'focus') this.enter('focusEnd');
+  },
+
   setPaused(paused) {
     if (paused === this.paused) return;
     this.paused = paused;
@@ -350,13 +386,15 @@ const pet = {
     if (this.state === 'fall') this.enter('landing');
   },
 
-  start(paused) {
+  start(paused, focusMode) {
     this.paused = paused;
+    this.focusMode = !!focusMode;
     player.facing = Math.random() < 0.5 ? 1 : -1;
     this.checkTimer = setInterval(() => {
       if (this.state === 'walk' && Math.random() < REST_CHANCE) this.enter('idle');
     }, REST_CHECK_MS);
-    this.resume();
+    if (this.focusMode) this.enter('focusOn'); // show at once that focus mode is still on
+    else this.resume();
   },
 };
 
@@ -667,6 +705,7 @@ async function start() {
   window.bolt.onConfig((next) => {
     player.scale = next.scale;
     pet.setPaused(next.paused);
+    pet.setFocusMode(next.focus === true);
     sound.setEnabled(next.sound !== false);
   });
   // Main turns Bolt around when he reaches a screen edge.
@@ -683,7 +722,7 @@ async function start() {
   mouse.init();
   sound.init(cfg);
   await document.fonts.load('14px Kanit'); // so the first bubble is measured with the real font
-  pet.start(cfg.paused);
+  pet.start(cfg.paused, cfg.focus === true);
   window.bolt.ready();
 
   let last = performance.now();

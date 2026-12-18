@@ -311,7 +311,7 @@ function saveSettings() {
 function publicConfig() {
   return {
     scale: state.scale, paused: state.paused, sound: state.sound, sprites: state.sprites, sounds: state.sounds,
-    focusCfg: state.focusCfg,
+    focus: state.focus, focusCfg: state.focusCfg,
   };
 }
 
@@ -392,6 +392,7 @@ function setFocus(on) {
   } else {
     setFocusAlert(null);
   }
+  sendConfig(); // the renderer shows focus mode (headphones, beacon, soldering)
   refreshMenus();
 }
 
