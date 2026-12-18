@@ -6,7 +6,7 @@
   "scripts": {
     "start": "electron .",
     "prepare-sprites": "node scripts/prepare-sprites.js",
-    "test": "node test/reminders.test.js && node test/edit.test.js",
+    "test": "node test/reminders.test.js && node test/edit.test.js && node test/habits.test.js",
     "dist:win": "electron-builder --win",
     "readme-art": "node scripts/make-readme-art.js"
   },
@@ -31,7 +31,9 @@
       "main.js",
       "preload.js",
       "preload-schedule.js",
+      "preload-habits.js",
       "schedule.js",
+      "habits.js",
       "sprites.json",
       "sounds.json",
       "focus.js",

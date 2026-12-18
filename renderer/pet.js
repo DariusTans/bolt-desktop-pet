@@ -337,6 +337,7 @@ const pet = {
         bubble.push({ kind: 'talk', text: pick(PRAISE) });
         this.enter('descend');
       }
+      if (!bubble.current) bubble.showNext(); // an hourly question that waited for the site to go
     }
   },
 
@@ -434,12 +435,13 @@ const sound = {
 };
 
 // ---------- Speech bubble ----------
-// Items: { kind: 'call' | 'talk', text }. Calls queue up and never overwrite each other; a
+// Items: { kind: 'call' | 'ask' | 'habit' | 'talk', text }. Calls queue up and never overwrite each other; a
 // "talk" (answer to a click) is not important, so a call replaces it at once.
 
 const TYPE_MS = 30;           // per character
 const CALL_TIMEOUT_MS = 60000;
 const TALK_TIMEOUT_MS = 5000; // counted from when the text is fully shown
+const HABIT_TIMEOUT_MS = 5 * 60000; // the hourly question gives up after this long untouched
 const TAIL_GAP = 14;          // px between Bolt's head and the bubble box (the tail fills it)
 const EDGE_PAD = 4;           // keep the bubble this far inside the visible screen
 
@@ -449,7 +451,7 @@ const bubble = {
   el: document.getElementById('bubble'),
   sizer: document.querySelector('#bubble .bubble-sizer'),
   typed: document.querySelector('#bubble .bubble-typed'),
-  buttons: document.querySelector('#bubble .bubble-buttons'),
+  buttons: document.querySelector('#bubble .bubble-answers'),
   current: null,
   queue: [],
   chars: [],
@@ -457,23 +459,52 @@ const bubble = {
   typeTimer: null,
   closeTimer: null,
 
-  // Kinds: 'call' (reminder), 'ask' (focus-mode nag), 'talk' (small talk). Items may carry
+  // Kinds: 'call' (reminder), 'ask' (focus-mode nag), 'habit' (hourly question), 'talk' (small
+  // talk). A reminder or nag takes over from the hourly question, which comes back afterwards with
+  // what was typed; it is never shown while Bolt circles a distracting site. Items may carry
   // buttons: [{ label, action, secondary }]. A 'talk' during focus-mode guard replaces the nag.
   push(item) {
+    if (item.kind === 'habit' && pet.alert) {
+      this.queue.push(item);
+      return;
+    }
     if (!this.current) return this.show(item);
+    if (this.current.kind === 'habit' && (item.kind === 'call' || item.kind === 'ask')) {
+      this.queue.unshift(this.current);
+      return this.show(item);
+    }
     if (item.kind === 'talk') {
       if (this.current.kind === 'ask' && pet.state === 'guard') return this.show(item);
       return; // already talking; ignore the extra click
     }
     if (this.current.kind === 'talk') return this.show(item); // a reminder beats small talk
     if (item.kind === 'ask' && this.queue.some((q) => q.kind === 'ask')) return;
-    this.queue.push(item);
+    // Everything else goes before a waiting hourly question.
+    const at = item.kind === 'habit' ? -1 : this.queue.findIndex((q) => q.kind === 'habit');
+    this.queue.splice(at < 0 ? this.queue.length : at, 0, item);
   },
 
   // Focus mode ended: the question is no longer needed, shown or queued.
   dismissAsk() {
     this.queue = this.queue.filter((q) => q.kind !== 'ask');
     if (this.current && this.current.kind === 'ask') this.close();
+  },
+
+  // The hourly question is not needed any more: for one hour, or (null) at all.
+  dismissHabit(slot) {
+    const gone = (q) => q.kind === 'habit' && (!slot || (q.slot.date === slot.date && q.slot.hour === slot.hour));
+    this.queue = this.queue.filter((q) => !gone(q));
+    if (this.current && gone(this.current)) this.close();
+  },
+
+  // Shows the first waiting item that may be shown now. An hourly question that nobody began to
+  // answer is dropped once its time is up.
+  showNext() {
+    this.queue = this.queue.filter((q) => q.kind !== 'habit' || q.draft.text || Date.now() < q.expires);
+    const i = this.queue.findIndex((q) => q.kind !== 'habit' || !pet.alert);
+    if (i < 0) return false;
+    this.show(this.queue.splice(i, 1)[0]);
+    return true;
   },
 
   // A button in the bubble was clicked.
@@ -500,6 +531,7 @@ const bubble = {
       return el;
     }));
     this.buttons.hidden = !item.buttons;
+    habitForm.show(item.kind === 'habit' ? item : null);
     this.el.hidden = false;
     // Restart the pop animation.
     this.el.style.animation = 'none';
@@ -537,17 +569,15 @@ const bubble = {
 
   advance() {
     if (this.typing) this.finishTyping();
-    else if (!this.current.buttons) this.close(); // a question with buttons waits for an answer
+    else if (!this.current.buttons && this.current.kind !== 'habit') this.close(); // a question waits for an answer
   },
 
   close() {
     this.stopTimers();
     sound.stop();
     this.current = null;
-    if (this.queue.length) {
-      this.show(this.queue.shift());
-      return;
-    }
+    if (this.showNext()) return;
+    habitForm.show(null);
     this.el.hidden = true;
     pet.bubbleChanged();
     mouse.recheck(); // the bubble may have been under the cursor
@@ -576,6 +606,86 @@ const bubble = {
     this.el.style.left = `${Math.round(left)}px`;
     const tail = Math.min(Math.max(center - left, 12), w - 12);
     this.el.style.setProperty('--tail-x', `${Math.round(tail)}px`);
+  },
+};
+
+// ---------- Hourly question (activity log) ----------
+// The form inside the bubble. What is typed is kept on the item (item.draft), so it survives a
+// reminder taking over the bubble.
+
+const habitForm = {
+  el: document.querySelector('#bubble .habit-form'),
+  text: document.querySelector('.habit-form input[type="text"]'),
+  msg: document.querySelector('.habit-form .habit-msg'),
+  save: document.querySelector('.habit-form button[type="submit"]'),
+  radios: [],
+  item: null,
+  timer: null,
+
+  init() {
+    this.msg.before(energyPicker());
+    this.radios = [...this.el.querySelectorAll('input[type="radio"]')];
+    this.el.querySelector('button.secondary').addEventListener('click', () => bubble.close());
+    this.el.addEventListener('input', () => {
+      if (!this.item) return;
+      const picked = this.radios.find((r) => r.checked);
+      this.item.draft = { text: this.text.value, energy: picked ? picked.value : null };
+      this.item.expires = Date.now() + HABIT_TIMEOUT_MS;
+      this.say('');
+    });
+    this.el.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.submit();
+    });
+  },
+
+  ask(slot) {
+    bubble.push({
+      kind: 'habit',
+      slot,
+      text: `ตอนนี้ทำอะไรอยู่ครับ? (${String(slot.hour).padStart(2, '0')}:00)`,
+      draft: { text: '', energy: null },
+      expires: Date.now() + HABIT_TIMEOUT_MS,
+    });
+  },
+
+  // Called with the question being shown, or null when the bubble shows something else.
+  show(item) {
+    clearInterval(this.timer);
+    this.item = item;
+    this.el.hidden = !item;
+    if (!item) return;
+    this.text.value = item.draft.text;
+    for (const r of this.radios) r.checked = r.value === item.draft.energy;
+    this.save.disabled = false;
+    this.say('');
+    this.timer = setInterval(() => {
+      if (!item.draft.text && Date.now() >= item.expires) bubble.close();
+    }, 5000);
+  },
+
+  say(text) {
+    this.msg.textContent = text;
+    this.msg.hidden = !text;
+  },
+
+  async submit() {
+    const item = this.item;
+    if (!item || this.save.disabled) return;
+    this.save.disabled = true;
+    const out = await window.bolt.habitSave({ ...item.slot, ...item.draft });
+    if (this.item !== item) {
+      // A reminder took the bubble over while saving: the question must not come back.
+      if (!out.error) bubble.dismissHabit(item.slot);
+      return;
+    }
+    this.save.disabled = false;
+    if (out.error) {
+      this.say(out.error);
+      return;
+    }
+    bubble.close();
+    bubble.push({ kind: 'talk', text: 'จดแล้วครับ!' });
   },
 };
 
@@ -645,6 +755,7 @@ const mouse = {
     window.addEventListener('pointerdown', (e) => {
       this.update(e.clientX, e.clientY);
       if (e.button !== 0 || !this.isOverTarget(e.clientX, e.clientY)) return;
+      if (e.target.closest && e.target.closest('.habit-form')) return; // the form handles its own clicks
       // Pointer capture keeps the events coming if the cursor outruns the window.
       document.body.setPointerCapture(e.pointerId);
       this.drag = {
@@ -719,6 +830,9 @@ async function start() {
   window.bolt.onFlyArrived((id) => pet.onArrived && pet.onArrived(id));
   window.bolt.onCall((text) => bubble.push({ kind: 'call', text }));
   window.bolt.onSay((text) => bubble.push({ kind: 'talk', text }));
+  window.bolt.onHabitAsk((slot) => habitForm.ask(slot));
+  window.bolt.onHabitDismiss((slot) => bubble.dismissHabit(slot));
+  habitForm.init();
   mouse.init();
   sound.init(cfg);
   await document.fonts.load('14px Kanit'); // so the first bubble is measured with the real font

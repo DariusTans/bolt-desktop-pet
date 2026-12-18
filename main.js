@@ -6,12 +6,13 @@ const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, pow
 const {
   createJsonFileSource, createReminderService, describeNext, watchFile, addEvent, removeEvent, formatTime,
 } = require('./schedule');
+const { createHabitLog, createHourlyAsk } = require('./habits');
 
 const focus = process.platform === 'win32' ? require('./focus') : null;
 
 const SPRITES_PATH = path.join(__dirname, 'sprites.json');
 const BUBBLE_ROOM_X = 200; // extra window width around the sprite
-const BUBBLE_ROOM_Y = 150; // extra window height above the sprite, for the speech bubble
+const BUBBLE_ROOM_Y = 230; // extra window height above the sprite, for the speech bubble (the hourly question is the tallest)
 
 let win = null;
 let tray = null;
@@ -35,6 +36,7 @@ const state = {
   scale: 2,
   paused: false,
   sound: true, // play the alarm with reminders
+  habitAsk: true, // ask every hour what the user is doing
   focus: false, // focus mode: chase Bolt over YouTube / Facebook
   focusCfg: JSON.parse(fs.readFileSync(path.join(__dirname, 'focus.json'), 'utf8')),
   sprites: JSON.parse(fs.readFileSync(SPRITES_PATH, 'utf8')),
@@ -294,6 +296,7 @@ function loadSettings() {
     state.paused = saved.paused === true;
     state.sound = saved.sound !== false;
     state.focus = saved.focus === true;
+    state.habitAsk = saved.habitAsk !== false;
   } catch {
     // first run or unreadable file: keep defaults
   }
@@ -302,7 +305,9 @@ function loadSettings() {
 function saveSettings() {
   try {
     fs.mkdirSync(path.dirname(SETTINGS_PATH()), { recursive: true });
-    fs.writeFileSync(SETTINGS_PATH(), JSON.stringify({ scale: state.scale, paused: state.paused, sound: state.sound, focus: state.focus }, null, 2));
+    fs.writeFileSync(SETTINGS_PATH(), JSON.stringify({
+      scale: state.scale, paused: state.paused, sound: state.sound, focus: state.focus, habitAsk: state.habitAsk,
+    }, null, 2));
   } catch (err) {
     console.error('[Bolt] cannot save settings:', err.message);
   }
@@ -338,6 +343,13 @@ function setSound(on) {
   state.sound = on;
   saveSettings();
   sendConfig();
+  refreshMenus();
+}
+
+function setHabitAsk(on) {
+  state.habitAsk = on;
+  saveSettings();
+  if (!on && win) win.webContents.send('habit-dismiss', null);
   refreshMenus();
 }
 
@@ -560,10 +572,16 @@ function openScheduleWindow() {
     scheduleWin.focus();
     return;
   }
-  scheduleWin = new BrowserWindow({
+  scheduleWin = openToolWindow({ title: 'กำหนดการ · Bolt', preload: 'preload-schedule.js', page: 'schedule.html' });
+  scheduleWin.on('closed', () => { scheduleWin = null; });
+}
+
+// A small always-on-top window in Bolt's style (schedule, activity log).
+function openToolWindow({ title, preload, page }) {
+  const w = new BrowserWindow({
     width: 380,
     height: 600,
-    title: 'กำหนดการ · Bolt',
+    title,
     resizable: false,
     minimizable: false,
     maximizable: false,
@@ -573,18 +591,18 @@ function openScheduleWindow() {
     backgroundColor: '#fbf6ec',
     icon: path.join(__dirname, 'assets', 'clean', 'icon-256.png'),
     webPreferences: {
-      preload: path.join(__dirname, 'preload-schedule.js'),
+      preload: path.join(__dirname, preload),
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
-  scheduleWin.setMenu(null);
-  scheduleWin.once('ready-to-show', () => {
-    scheduleWin.show();
+  w.setMenu(null);
+  w.once('ready-to-show', () => {
+    w.show();
     if (process.platform === 'darwin') app.focus({ steal: true });
   });
-  scheduleWin.on('closed', () => { scheduleWin = null; });
-  scheduleWin.loadFile(path.join(__dirname, 'renderer', 'schedule.html'));
+  w.loadFile(path.join(__dirname, 'renderer', page));
+  return w;
 }
 
 function startOfToday() {
@@ -630,6 +648,77 @@ ipcMain.handle('schedule:remove', async (_e, id) => {
 
 ipcMain.on('schedule:open-file', () => shell.openPath(SCHEDULE_PATH));
 
+// ---------- Activity log (บันทึกกิจกรรม) ----------
+// Every hour Bolt asks what the user is doing; the window edits any hour, including the ones when
+// the PC was off. habits.json lives next to schedule.json.
+
+let habitLog = null;
+let habitsWin = null;
+
+function askHabit(slot) {
+  if (win) win.webContents.send('habit-ask', slot);
+}
+
+function startHabits() {
+  const hourly = createHourlyAsk({
+    ask: askHabit,
+    has: (slot) => habitLog.has(slot),
+    isEnabled: () => state.habitAsk,
+    isAway: () => powerMonitor.getSystemIdleState(3600) === 'locked',
+  });
+  hourly.start();
+  powerMonitor.on('resume', () => hourly.check());
+  powerMonitor.on('unlock-screen', () => hourly.check());
+}
+
+function openHabitsWindow() {
+  if (habitsWin && !habitsWin.isDestroyed()) {
+    habitsWin.show();
+    habitsWin.focus();
+    return;
+  }
+  habitsWin = openToolWindow({ title: 'บันทึกกิจกรรม · Bolt', preload: 'preload-habits.js', page: 'habits.html' });
+  habitsWin.on('closed', () => { habitsWin = null; });
+}
+
+function habitsChanged() {
+  if (habitsWin && !habitsWin.isDestroyed()) habitsWin.webContents.send('habits:changed');
+}
+
+function habitError(err) {
+  return { error: err instanceof SyntaxError ? `habits.json มีข้อผิดพลาด แก้ไฟล์ก่อนนะครับ (${err.message})` : err.message };
+}
+
+ipcMain.handle('habits:list', async (_e, date) => {
+  try {
+    return { entries: await habitLog.list(date) };
+  } catch (err) {
+    return habitError(err);
+  }
+});
+
+ipcMain.handle('habits:save', async (e, input) => {
+  try {
+    const entry = await habitLog.save(input);
+    habitsChanged();
+    // Filled in from the window while Bolt is asking about the same hour: no need to answer twice.
+    if (win && e.sender !== win.webContents) win.webContents.send('habit-dismiss', { date: entry.date, hour: entry.hour });
+    return { entry };
+  } catch (err) {
+    return habitError(err);
+  }
+});
+
+ipcMain.handle('habits:remove', async (_e, slot) => {
+  try {
+    await habitLog.remove(slot); // already gone is fine: the result is what was asked for
+    habitsChanged();
+    return { ok: true };
+  } catch (err) {
+    return habitError(err);
+  }
+});
+
 // ---------- Menu (tray and right click on Bolt) ----------
 
 function loginItemOptions() {
@@ -644,6 +733,7 @@ function buildMenu() {
   const openAtLogin = app.getLoginItemSettings(loginItemOptions()).openAtLogin;
   return Menu.buildFromTemplate([
     { label: 'เพิ่มกำหนดการ…', click: () => openScheduleWindow() },
+    { label: 'บันทึกกิจกรรม…', click: () => openHabitsWindow() },
     { label: 'ทดสอบแจ้งเตือน', click: () => sendCall('ทดสอบครับ! อีก 10 นาที มี "คอลกับลูกค้า" นะครับ') },
     { label: 'ทดสอบบิน', click: () => win && win.webContents.send('fly') },
     ...(focus ? [{ label: 'โฟกัสโหมด', type: 'checkbox', checked: state.focus, click: (item) => setFocus(item.checked) }] : []),
@@ -656,6 +746,7 @@ function buildMenu() {
     },
     { label: state.paused ? 'เดินต่อ' : 'หยุดเดิน', click: () => setPaused(!state.paused) },
     { label: 'เสียงแจ้งเตือน', type: 'checkbox', checked: state.sound, click: (item) => setSound(item.checked) },
+    { label: 'ถามทุกชั่วโมง', type: 'checkbox', checked: state.habitAsk, click: (item) => setHabitAsk(item.checked) },
     { type: 'separator' },
     { label: 'เปิดไฟล์กำหนดการ', click: () => shell.openPath(SCHEDULE_PATH) },
     {
@@ -696,6 +787,7 @@ ipcMain.handle('get-config', () => publicConfig());
 app.whenReady().then(() => {
   if (process.platform === 'darwin' && app.dock) app.dock.hide();
   loadSettings();
+  habitLog = createHabitLog(path.join(app.isPackaged ? app.getPath('userData') : __dirname, 'habits.json'));
   createWindow();
   createTray();
 });
@@ -704,6 +796,7 @@ app.whenReady().then(() => {
 // reminder that is due at start-up is not lost.
 ipcMain.once('renderer-ready', () => {
   startSchedule();
+  startHabits();
   if (state.focus) setFocus(true);
 });
 
@@ -729,6 +822,7 @@ if (process.env.BOLT_DEBUG && !app.isPackaged) {
 // Test harness hook (development only): BOLT_TEST=<path to a test module>.
 if (process.env.BOLT_TEST && !app.isPackaged) {
   app.whenReady().then(() => {
-    require(process.env.BOLT_TEST)({ app, win, sendCall, setFocus, floorLimits, fs, openScheduleWindow, getScheduleWin: () => scheduleWin, out: process.env.BOLT_TEST_OUT || '.' });
+    require(process.env.BOLT_TEST)({ app, win, sendCall, setFocus, floorLimits, fs, openScheduleWindow, getScheduleWin: () => scheduleWin,
+      askHabit, openHabitsWindow, getHabitsWin: () => habitsWin, out: process.env.BOLT_TEST_OUT || '.' });
   });
 }

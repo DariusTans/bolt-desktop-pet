@@ -6,6 +6,7 @@
 // same shape and nothing else needs to change.
 
 const fs = require('fs');
+const path = require('path');
 
 const DEFAULT_REMIND_BEFORE = [10, 2];
 
@@ -132,7 +133,6 @@ function createReminderService({ source, notify, onError = () => {}, onLoaded = 
 // Calls onChange (debounced) when the file is changed or replaced. Watches the folder rather than
 // the file: editors often save by writing a new file and renaming it, which ends a file watch.
 function watchFile(file, onChange, debounceMs = 300) {
-  const path = require('path');
   const dir = path.dirname(file);
   const name = path.basename(file);
   let t = null;
@@ -165,7 +165,7 @@ async function readRaw(file) {
   }
   if (!text.trim()) return [];
   const data = JSON.parse(text); // a broken file throws: never overwrite what the user wrote
-  if (!Array.isArray(data)) throw new Error('schedule.json must be an array of events');
+  if (!Array.isArray(data)) throw new Error(`${path.basename(file)} must be an array`);
   return data;
 }
 
@@ -231,4 +231,6 @@ module.exports = {
   formatTime,
   reminderText,
   watchFile,
+  readRaw,
+  writeRaw,
 };

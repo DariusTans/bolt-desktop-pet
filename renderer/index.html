@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; media-src 'self'; script-src 'self'">
   <title>Bolt</title>
+  <link rel="stylesheet" href="energy.css">
   <link rel="stylesheet" href="bubble.css">
 </head>
 <body>
@@ -12,9 +13,19 @@
          the typed layer is drawn on top of it one character at a time. -->
     <div class="bubble-sizer" aria-hidden="true"></div>
     <div class="bubble-typed"></div>
-    <div class="bubble-buttons" hidden></div>
+    <!-- The hourly question (what are you doing, how much energy). -->
+    <form class="habit-form" autocomplete="off" hidden>
+      <input type="text" maxlength="200" placeholder="พิมพ์ตรงนี้ครับ" aria-label="ตอนนี้ทำอะไรอยู่">
+      <p class="habit-msg" role="status" hidden></p>
+      <div class="bubble-buttons">
+        <button type="button" class="secondary">ข้าม</button>
+        <button type="submit">บันทึก</button>
+      </div>
+    </form>
+    <div class="bubble-buttons bubble-answers" hidden></div>
   </div>
   <canvas id="pet"></canvas>
+  <script src="energy.js"></script>
   <script src="pet.js"></script>
 </body>
 </html>

@@ -4,6 +4,9 @@ dist/
 # Your own events: the app creates it from schedule.sample.json on first run.
 schedule.json
 
+# Your own activity log.
+habits.json
+
 npm-debug.log*
 .DS_Store
 Thumbs.db

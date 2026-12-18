@@ -1,0 +1,21 @@
+/* Energy level picker, shared by Bolt's bubble and the activity log window. */
+.energy { display: flex; gap: 4px; }
+.energy label { position: relative; flex: 1; cursor: pointer; }
+.energy input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.energy label > span {
+  display: block;
+  padding: 3px 2px 1px;
+  border: 2px solid #cfc7ba;
+  border-radius: 3px;
+  background: #fff;
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+.energy input:checked + span { border-color: #1d1b1a; background: #ffd84d; }
+.energy input:focus-visible + span { box-shadow: 0 0 0 3px rgba(200, 56, 42, 0.25); }
+
+.flames { display: flex; justify-content: center; gap: 1px; }
+.flames img { width: 12px; height: 14px; }
+.flames img.off { filter: grayscale(1); opacity: 0.25; }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'">
+  <title>บันทึกกิจกรรม · Bolt</title>
+  <link rel="stylesheet" href="schedule.css">
+  <link rel="stylesheet" href="energy.css">
+  <link rel="stylesheet" href="habits.css">
+</head>
+<body>
+  <header>
+    <img src="../assets/clean/icon-64.png" alt="" width="40" height="40">
+    <div>
+      <h1>บันทึกกิจกรรม</h1>
+      <p class="sub">คลิกที่ชั่วโมงเพื่อเพิ่มหรือแก้ไข</p>
+    </div>
+  </header>
+
+  <nav class="days">
+    <button id="prev" type="button" aria-label="วันก่อนหน้า">◀</button>
+    <b id="day" aria-live="polite"></b>
+    <button id="next" type="button" aria-label="วันถัดไป">▶</button>
+    <button id="today" type="button">วันนี้</button>
+  </nav>
+  <p id="msg" class="msg" role="status" aria-live="polite"></p>
+  <ul id="hours" class="list"></ul>
+
+  <script src="energy.js"></script>
+  <script src="habits-window.js"></script>
+</body>
+</html>

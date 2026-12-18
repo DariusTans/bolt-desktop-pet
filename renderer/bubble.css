@@ -105,6 +105,43 @@ html, body {
   box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25);
 }
 
+/* Hourly question (activity log). */
+.habit-form {
+  width: 200px;
+  margin-top: 4px;
+  cursor: default;
+}
+.habit-form[hidden],
+.habit-msg[hidden] {
+  display: none;
+}
+.habit-form input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 5px;
+  padding: 1px 6px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  outline: none;
+  user-select: text;
+}
+.habit-form input[type="text"]:focus {
+  box-shadow: 0 0 0 2px #ffd84d;
+}
+.habit-msg {
+  margin: 2px 0 0;
+  color: #c8382a;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.habit-form .bubble-buttons {
+  margin-top: 6px;
+}
+
 /* Tail: a dark triangle with a white one inside it, pointing down at Bolt. */
 #bubble::before,
 #bubble::after {

@@ -43,6 +43,7 @@ Bolt walks along the bottom of your screen while you work. When a meeting is com
 | 🎯 **Focus Mode** | Spots YouTube or Facebook in your browser, flies over it and nags every 30 s until you leave. He never closes anything for you: *you* close the tab. |
 | 🖱️ **Pick him up** | Drag Bolt anywhere; let go and he falls back down and lands. Click him to hear your next event. |
 | 📅 **Built-in schedule editor** | Add and delete events from a small window, or edit `schedule.json` by hand. It reloads live. |
+| 🔥 **Hourly activity log** | Every hour Bolt asks what you are doing and how much energy you have (🔥🔥🔥 peak, 🔥🔥 medium, 🔥 worn out). Right-click → **บันทึกกิจกรรม…** to add or edit any hour, including when the PC was off. |
 | 🔒 **Private by design** | No account, no network, no tracking. Everything stays on your PC. |
 | 🎨 **Hackable** | Swap the sprite sheets, the sounds, the sites he watches and the browsers he knows, all from JSON files. |
 
@@ -147,6 +148,7 @@ Point [`sounds.json`](sounds.json) at any `.mp3` and set its volume. Sound can b
 main.js              Electron main process: window, walking, flight, patrol, tray menu, focus watch
 focus.js             Win32 calls (via koffi): which window is in front, its title, process and position
 schedule.js          Loads events and decides which reminders are due (pure, unit-tested)
+habits.js            Activity log file and the hourly question (unit-tested)
 renderer/pet.js      Sprite player + Bolt's state machine (idle, walk, call, takeoff, guard, land, …)
 renderer/            Speech bubble, schedule editor window, Kanit font
 scripts/             Sprite cleanup / repacking, README GIF builder
@@ -156,7 +158,7 @@ test/                npm test
 
 ## 🔒 Privacy
 
-Bolt makes **no network requests**. Focus Mode reads only the foreground window's title, process name and position, keeps nothing and sends nothing. Your schedule is a local JSON file.
+Bolt makes **no network requests**. Focus Mode reads only the foreground window's title, process name and position, keeps nothing and sends nothing. Your schedule and activity log are local JSON files.
 
 ## 🗺️ Roadmap (help wanted!)
 
@@ -192,6 +194,7 @@ If Bolt chased you off YouTube even once, **please give the repo a star ⭐**. I
 
 - ⏰ **เตือนนัด** ล่วงหน้า 10 และ 2 นาที พร้อม bubble และเสียงเตือน
 - 🎯 **โฟกัสโหมด** ถ้าเปิด YouTube หรือ Facebook อยู่ Bolt จะบินขึ้นไปวนขวาง แล้วบ่นทุก 30 วินาทีจนกว่าคุณจะปิดแท็บเอง Bolt ไม่ปิดอะไรให้ และเว้นแถบแท็บด้านบนไว้ให้กดปิดได้เสมอ
+- 🔥 **บันทึกกิจกรรมทุกชั่วโมง** Bolt จะถามว่าทำอะไรอยู่และมีพลังงานแค่ไหน (พีค ปานกลาง อ่อนเพลีย) คลิกขวา → **บันทึกกิจกรรม…** เพื่อเพิ่มหรือแก้ย้อนหลัง
 - 🖱️ **ลากไปวางได้** ปล่อยแล้ว Bolt จะตกลงมาลงพื้น คลิกที่ตัวเพื่อดูนัดถัดไป
 - 🔒 **ไม่ต่อเน็ต** ไม่เก็บข้อมูล ทุกอย่างอยู่ในเครื่องคุณ
 
